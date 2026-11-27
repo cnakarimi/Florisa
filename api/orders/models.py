@@ -171,6 +171,8 @@ class OrderItem(models.Model):
         blank=True,
         verbose_name="تنوع رنگ",
     )
+    stem_length_cm = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
+    flower_grade = models.CharField(max_length=20, blank=True, editable=False)
     variant_id_snapshot = models.PositiveBigIntegerField(
         "شناسه تنوع در زمان سفارش", null=True, blank=True, editable=False
     )

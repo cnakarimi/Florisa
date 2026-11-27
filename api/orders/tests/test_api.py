@@ -34,6 +34,8 @@ class OrderAPITests(TestCase):
         )
         self.variant = CutFlowerVariant.objects.create(
             product=self.product,
+            unit_size=10,
+            legacy_identity=True,
             color="قرمز",
             price=125_000,
             stock_quantity=20,
@@ -352,6 +354,23 @@ class OrderAPITests(TestCase):
             self.client.post("/api/orders/preview/", {"items": [{"product_id": self.product.pk, "quantity": 2}]}, format="json").status_code,
             400,
         )
+
+    def test_variant_specifications_are_snapshotted(self):
+        self.variant.unit_size = 20
+        self.variant.stem_length_cm = 60
+        self.variant.flower_grade = "premium"
+        self.variant.save()
+        self.login()
+        response = self.client.post("/api/orders/", self.payload(), format="json")
+        self.assertEqual(response.status_code, 201)
+        item = Order.objects.get().items.get()
+        self.assertEqual(item.unit_size, 20)
+        self.assertEqual(item.stem_length_cm, 60)
+        self.assertEqual(item.flower_grade, "premium")
+        self.variant.stem_length_cm = 10
+        self.variant.save()
+        item.refresh_from_db()
+        self.assertEqual(item.stem_length_cm, 60)
 
     def test_valid_order_snapshots_and_decrements_stock(self):
         self.login()

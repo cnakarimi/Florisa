@@ -101,6 +101,8 @@ class OrderCreateRequestSerializer(CartPreviewRequestSerializer):
 
 
 class CartPreviewItemSerializer(serializers.Serializer):
+    stem_length_cm = serializers.IntegerField(allow_null=True)
+    flower_grade = serializers.CharField(allow_blank=True)
     pot_option_id = serializers.IntegerField(allow_null=True)
     pot_name = serializers.CharField(allow_blank=True)
     pot_attributes = serializers.JSONField()
@@ -134,7 +136,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = (
-            "id", "product", "variant", "variant_id_snapshot", "variant_color",
+            "id", "product", "variant", "variant_id_snapshot", "variant_color", "stem_length_cm", "flower_grade",
             "pot_assignment", "pot_option_id_snapshot", "pot_id_snapshot", "pot_name", "pot_attributes", "pot_surcharge",
             "product_name", "product_type", "sale_unit",
             "sale_unit_display", "unit_size", "quantity", "unit_price",

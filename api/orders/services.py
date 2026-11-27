@@ -35,7 +35,7 @@ def validate_products(items: list[dict], *, lock: bool) -> list[ValidatedLine]:
     requested_variant_ids = sorted(
         {item["variant_id"] for item in items if item.get("variant_id") is not None}
     )
-    variant_queryset = CutFlowerVariant.objects.filter(pk__in=requested_variant_ids).order_by("pk")
+    variant_queryset = CutFlowerVariant.objects.select_related("bloom").filter(pk__in=requested_variant_ids).order_by("pk")
     if lock:
         variant_queryset = variant_queryset.select_for_update()
     variants = {variant.pk: variant for variant in variant_queryset}
@@ -61,7 +61,7 @@ def validate_products(items: list[dict], *, lock: bool) -> list[ValidatedLine]:
             and products[item["product_id"]].product_type == Product.ProductType.CUT_FLOWER
         }
     )
-    legacy_queryset = CutFlowerVariant.objects.filter(
+    legacy_queryset = CutFlowerVariant.objects.select_related("bloom").filter(
         product_id__in=legacy_product_ids, is_active=True
     ).order_by("product_id", "pk")
     if lock:
@@ -165,13 +165,15 @@ def preview_cart(*, user, items: list[dict], address: UserAddress | None = None)
             {
                 "product_id": line.product.pk,
                 "variant_id": line.variant.pk if line.variant else None,
-                "variant_color": line.variant.color if line.variant else "",
+                "variant_color": line.variant.display_color if line.variant else "",
                 **pot_snapshot(line),
                 "product_name": line.product.name,
                 "product_type": line.product.product_type,
                 "sale_unit": line.product.sale_unit,
                 "sale_unit_display": purchase_unit_display(line.product),
-                "unit_size": line.product.unit_size,
+                "unit_size": line.variant.unit_size if line.variant else line.product.unit_size,
+                "stem_length_cm": line.variant.stem_length_cm if line.variant else None,
+                "flower_grade": line.variant.flower_grade if line.variant else "",
                 "quantity": line.quantity,
                 "unit_price": str(line.unit_price.quantize(Decimal("1"))),
                 "line_total": str(line.line_total.quantize(Decimal("1"))),
@@ -234,7 +236,7 @@ def create_order(*, user, address_id: int, items: list[dict], idempotency_key, c
                 product=line.product,
                 variant=line.variant,
                 variant_id_snapshot=line.variant.pk if line.variant else None,
-                variant_color=line.variant.color if line.variant else "",
+                variant_color=line.variant.display_color if line.variant else "",
                 pot_assignment=line.pot_assignment,
                 pot_option_id_snapshot=line.pot_assignment.pk if line.pot_assignment else None,
                 pot_id_snapshot=line.pot_assignment.pot_id if line.pot_assignment else None,
@@ -245,7 +247,9 @@ def create_order(*, user, address_id: int, items: list[dict], idempotency_key, c
                 product_type=line.product.product_type,
                 sale_unit=line.product.sale_unit,
                 sale_unit_display=purchase_unit_display(line.product),
-                unit_size=line.product.unit_size,
+                unit_size=line.variant.unit_size if line.variant else line.product.unit_size,
+                stem_length_cm=line.variant.stem_length_cm if line.variant else None,
+                flower_grade=line.variant.flower_grade if line.variant else "",
                 quantity=line.quantity,
                 unit_price=line.unit_price,
                 line_total=line.line_total,
@@ -281,6 +285,9 @@ def create_order(*, user, address_id: int, items: list[dict], idempotency_key, c
 
 
 def configuration_image(line):
+    if line.variant:
+        return uploaded_url(line.variant.bloom.image) if line.variant.bloom_id and line.variant.bloom.image else ""
+
     if line.product.product_type == Product.ProductType.PLANT and not line.pot_assignment:
         return baseline_configuration_image(line.product) or ""
     if line.pot_assignment and line.pot_assignment.combination_image:

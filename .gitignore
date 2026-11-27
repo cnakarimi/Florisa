@@ -1,6 +1,31 @@
-# Environment files at repository root
+# Local environment files; keep distributable examples
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
+
+# Local databases and SQLite transaction sidecars
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Private browser authentication state and historical verification evidence
+session.json
+sessions.json
+storage-state*.json
+storageState*.json
+playwright/.auth/
+/docs/*-verification/
+/docs/local-integration-cart.png
 
 # Operating system and editor files
 .DS_Store

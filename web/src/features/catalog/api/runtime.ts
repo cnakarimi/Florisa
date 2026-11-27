@@ -92,6 +92,11 @@ export function isProduct(value: unknown): value is CatalogProduct {
             isRecord(variant) &&
             typeof variant.id === "number" &&
             typeof variant.color === "string" &&
+            (variant.bloom_id === undefined || variant.bloom_id === null || Number.isInteger(variant.bloom_id)) &&
+            (variant.bloom_image_url === undefined || variant.bloom_image_url === null || typeof variant.bloom_image_url === "string") &&
+            (variant.unit_size === undefined || (typeof variant.unit_size === "number" && Number.isInteger(variant.unit_size) && variant.unit_size > 0)) &&
+            (variant.stem_length_cm === undefined || variant.stem_length_cm === null || (typeof variant.stem_length_cm === "number" && variant.stem_length_cm >= 0)) &&
+            (variant.flower_grade === undefined || typeof variant.flower_grade === "string") &&
             typeof variant.price === "number" &&
             typeof variant.stock_quantity === "number" &&
             typeof variant.is_active === "boolean" &&

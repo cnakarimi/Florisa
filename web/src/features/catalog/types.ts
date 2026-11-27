@@ -109,6 +109,12 @@ export interface CutFlowerProductDetails {
 }
 
 export interface CutFlowerVariant {
+  bloom_id?: number | null;
+  bloom_image_url?: string | null;
+  stem_length_cm?: number | null;
+  flower_grade?: string;
+  flower_grade_display?: string;
+  unit_size?: number;
   id: number;
   color: string;
   price: number;

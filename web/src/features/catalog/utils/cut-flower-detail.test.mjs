@@ -44,7 +44,17 @@ test("missing, inactive, unavailable and invalid selected lines remain visible a
 });
 
 test("technical attributes use the real bundle size and omit absent optional facts", () => {
-  assert.deepEqual(cutFlowerAttributes(product), [{ label: "بسته‌بندی", value: "7 شاخه" }]);
+  assert.deepEqual(cutFlowerAttributes(product), []);
   const rows = cutFlowerAttributes({ ...product, details: { ...product.details, stem_length_cm: 60, bloom_opening_stage_display: "نیمه‌باز", flower_grade_display: "ممتاز" } });
-  assert.deepEqual(rows.map(row => row.value), ["60 سانت", "نیمه‌باز", "7 شاخه", "ممتاز"]);
+  assert.deepEqual(rows.map(row => row.value), ["نیمه‌باز"]);
+});
+
+test("mixed unit sizes total stems independently from price", () => {
+  const mixed = structuredClone(product);
+  mixed.details.variants[0].unit_size = 20;
+  mixed.details.variants[1].unit_size = 10;
+  const selection = { [mixed.details.variants[0].id]: 2, [mixed.details.variants[1].id]: 3 };
+  const result = getCutFlowerPurchase(mixed, selection);
+  assert.equal(result.stems, 70);
+  assert.equal(result.total, 2 * mixed.details.variants[0].price + 3 * mixed.details.variants[1].price);
 });

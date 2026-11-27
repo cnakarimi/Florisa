@@ -16,6 +16,7 @@ export function getProductColor(product: CatalogProduct): string {
 }
 
 export function getSaleUnitLabel(product: CatalogProduct): string {
+  if (product.product_type === "cut_flower") return product.sale_unit_display;
   if (product.sale_unit === "bunch" && product.unit_size > 1) {
     return `دسته ${toPersianDigits(product.unit_size)} شاخه‌ای`;
   }

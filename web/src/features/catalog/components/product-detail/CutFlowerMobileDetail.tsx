@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useId, useState } from "react";
 import type { ProductDetailViewProps } from "./ProductDetailView";
 import { ProductGallery, type GalleryImage } from "./ProductGallery";
@@ -42,7 +44,7 @@ export function CutFlowerMobileDetail(props: Props) {
 
   return <div data-cut-flower-mobile-detail className={`${mobileStyles.page} ${styles.page}`}>
     <ProductGallery gallery={props.gallery} selectedImage={props.selectedImage} onSelectImage={props.onSelectImage} onOpenZoom={props.onOpenZoom} cartCount={props.cartCount} onBack={props.onBack} onNavigateToCart={props.onNavigateToCart} mobilePlant assetDirectory="arrangement-detail" showArrows={false} />
-    <div className="px-4 py-4"><ProductInfo product={product} subtitle={`دسته ${toPersianDigits(product.unit_size)} تایی`} isFavorite={props.isFavorite} onToggleFavorite={props.onToggleFavorite} mobilePlant assetDirectory="arrangement-detail" /></div>
+    <div className="px-4 py-4"><ProductInfo product={product} subtitle="گل شاخه‌ای" isFavorite={props.isFavorite} onToggleFavorite={props.onToggleFavorite} mobilePlant assetDirectory="arrangement-detail" /></div>
 
     <section className={styles.picker} aria-labelledby={`${id}-picker`}>
       <h2 id={`${id}-picker`}>{product.name}</h2>
@@ -54,6 +56,8 @@ export function CutFlowerMobileDetail(props: Props) {
           const error = quantity > 0 ? cutFlowerLineError(product, variant, quantity) : "";
           return <div key={variant.id} data-cut-flower-variant={variant.id} className={`${styles.row} ${quantity > 0 ? styles.selected : ""}`}>
             <div className={styles.info}>
+              {variant.bloom_image_url && <Image unoptimized src={variant.bloom_image_url} alt={`${product.details?.flower_type ?? product.name} ${variant.color}`} width={48} height={48} className="rounded-lg object-contain" />}
+              <p className={styles.hint}>{toPersianDigits(variant.unit_size ?? product.unit_size)} شاخه / {product.sale_unit_display}{variant.stem_length_cm != null && ` · ${toPersianDigits(variant.stem_length_cm)} سانت`}{variant.flower_grade_display && ` · ${variant.flower_grade_display}`}</p>
               <p className={styles.color}><span>{variant.color}</span>{quantity > 0 && <span className={styles.badge}>انتخاب شده</span>}</p>
               <p className={styles.price}><bdi>{formatTomanAmount(variant.price)}</bdi><small>ت / دسته</small></p>
               {unavailable && !error && <p className={styles.hint}>ناموجود</p>}
@@ -66,7 +70,7 @@ export function CutFlowerMobileDetail(props: Props) {
                 <output data-bundle-quantity aria-live="polite" className="numeric-ltr">{toPersianDigits(quantity)}</output>
                 <button type="button" aria-label={`افزایش دسته ${variant.color}`} disabled={pending || unavailable || quantity >= variant.stock_quantity} onClick={() => change(variant.id, stepBundleQuantity(quantity, 1, product.minimum_order_quantity, variant.stock_quantity))}>+</button>
               </div>
-              <p><bdi>{toPersianDigits(quantity * product.unit_size)}</bdi> شاخه</p>
+              <p><bdi>{toPersianDigits(quantity * (variant.unit_size ?? product.unit_size))}</bdi> شاخه</p>
             </div>
           </div>;
         })}

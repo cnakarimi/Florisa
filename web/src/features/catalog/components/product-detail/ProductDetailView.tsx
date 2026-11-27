@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useMemo, useState } from "react";
 import { ArrowRight, ShoppingBag } from "lucide-react";
 
@@ -251,7 +253,8 @@ export function ProductDetailView({
                           : "border-border-subtle text-text-secondary"
                       }`}
                     >
-                      {variant.color} · {toPersianDigits(variant.price.toLocaleString("en-US"))} تومان
+                      {variant.bloom_image_url && <Image unoptimized src={variant.bloom_image_url} alt={`${product.name} ${variant.color}`} width={48} height={48} className="rounded-lg object-contain" />}
+                      {toPersianDigits(variant.unit_size ?? product.unit_size)} شاخه / {product.sale_unit_display} · {variant.stem_length_cm != null && `${toPersianDigits(variant.stem_length_cm)} سانت · `}{variant.flower_grade_display} · {variant.color} · {toPersianDigits(variant.price.toLocaleString("en-US"))} تومان
                     </button>
                   ))}
                 </div>

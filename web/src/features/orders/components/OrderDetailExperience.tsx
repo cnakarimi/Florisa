@@ -189,6 +189,8 @@ export function OrderDetailExperience({
                         item.pot_attributes.diameter_cm ? `قطر ${toPersianDigits(item.pot_attributes.diameter_cm)} سانتی‌متر` : "",
                         item.pot_attributes.height_cm ? `ارتفاع ${toPersianDigits(item.pot_attributes.height_cm)} سانتی‌متر` : ""].filter(Boolean).join(" · ")}</p>}
                       {item.pot_name && <p className="mt-1 text-xs text-zinc-400">هزینه اضافی گلدان: {formatToman(Number(item.pot_surcharge ?? 0))}</p>}
+                      {item.stem_length_cm != null && <p>{item.stem_length_cm} سانتی‌متر</p>}
+                      {item.flower_grade && <p>{item.flower_grade}</p>}
                       {item.variant_color ? (
                         <p className="mt-1 text-xs text-zinc-400">
                           رنگ: {item.variant_color}

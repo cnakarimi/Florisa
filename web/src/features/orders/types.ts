@@ -93,6 +93,8 @@ export interface OrderItem extends Omit<
   product: number | null;
   variant: number | null;
   variant_id_snapshot: number | null;
+  stem_length_cm?: number | null;
+  flower_grade?: string;
   pot_option_id_snapshot?: number | null;
   pot_id_snapshot?: number | null;
 }

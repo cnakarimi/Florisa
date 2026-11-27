@@ -26,7 +26,7 @@ export function getCutFlowerPurchase(product: CutFlowerProduct, quantities: Reco
   const bundles = selection.reduce((sum, line) => sum + line.quantity, 0);
   return {
     selection, lines, bundles,
-    stems: bundles * product.unit_size,
+    stems: lines.reduce((sum, line) => sum + line.quantity * (line.variant?.unit_size ?? product.unit_size), 0),
     total: lines.reduce((sum, line) => sum + line.total, 0),
     canAdd: lines.length > 0 && lines.every(line => !line.error),
   };
@@ -35,9 +35,9 @@ export function getCutFlowerPurchase(product: CutFlowerProduct, quantities: Reco
 export function cutFlowerAttributes(product: CutFlowerProduct) {
   const details = product.details;
   return [
-    { label: "طول ساقه", value: details?.stem_length_cm != null ? `${details.stem_length_cm} سانت` : "" },
+    { label: "طول ساقه", value: "" },
     { label: "میزان بازشدگی", value: details?.bloom_opening_stage_display ?? "" },
-    { label: "بسته‌بندی", value: `${product.unit_size} شاخه` },
-    { label: "کیفیت", value: details?.flower_grade_display ?? "", emphasized: true },
+    { label: "بسته‌بندی", value: "" },
+    { label: "کیفیت", value: "", emphasized: true },
   ].filter(row => row.value);
 }

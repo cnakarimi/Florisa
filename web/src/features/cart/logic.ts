@@ -160,7 +160,7 @@ export function productToCartSnapshot(
     name: product.name,
     cover_image: pot?.configuration_image ?? product.cover_image,
     price: pot?.unit_price ?? selectedVariant?.price ?? product.price,
-    unit_size: product.unit_size,
+    unit_size: selectedVariant?.unit_size ?? product.unit_size,
     stock_quantity: pot?.max_quantity ?? selectedVariant?.stock_quantity ?? product.stock_quantity,
     minimum_order_quantity: product.minimum_order_quantity,
     sale_unit: product.sale_unit,

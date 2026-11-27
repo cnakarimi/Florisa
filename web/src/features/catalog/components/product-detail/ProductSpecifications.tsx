@@ -301,27 +301,6 @@ export function CutFlowerSpecifications({
         }
       : null,
 
-    details.color
-      ? {
-          label: "رنگ",
-          value: details.color,
-        }
-      : null,
-
-    details.stem_length_cm !== null
-      ? {
-          label: "طول ساقه",
-          value: `${toPersianDigits(details.stem_length_cm)} سانتی‌متر`,
-        }
-      : null,
-
-    details.flower_grade_display
-      ? {
-          label: "درجه گل",
-          value: details.flower_grade_display,
-        }
-      : null,
-
     details.vase_life_days !== null
       ? {
           label: "ماندگاری در گلدان",

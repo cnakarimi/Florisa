@@ -125,15 +125,32 @@ class PlantDetailsSerializer(serializers.ModelSerializer):
 
 
 class CutFlowerVariantSerializer(serializers.ModelSerializer):
+    color = serializers.CharField(source="display_color", read_only=True)
+    bloom_id = serializers.IntegerField(read_only=True, allow_null=True)
+    bloom_image_url = serializers.SerializerMethodField()
+    flower_grade_display = serializers.CharField(source="get_flower_grade_display", read_only=True)
+
+    def get_bloom_image_url(self, variant) -> str | None:
+        if not variant.bloom_id or not variant.bloom.image:
+            return None
+        url = variant.bloom.image.url
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
     is_in_stock = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = CutFlowerVariant
-        fields = ("id", "color", "price", "stock_quantity", "is_active", "is_in_stock")
+        fields = ("id", "color", "bloom_id", "bloom_image_url", "stem_length_cm", "flower_grade", "flower_grade_display", "unit_size", "price", "stock_quantity", "is_active", "is_in_stock")
         read_only_fields = fields
 
 
 class CutFlowerDetailsSerializer(serializers.ModelSerializer):
+    flower_type = serializers.SerializerMethodField()
+
+    def get_flower_type(self, details) -> str:
+        return details.product.name
+
     flower_grade_display = serializers.CharField(source="get_flower_grade_display", read_only=True)
     fragrance_level_display = serializers.CharField(source="get_fragrance_level_display", read_only=True)
     seasonal_availability_display = serializers.CharField(
@@ -162,7 +179,7 @@ class CutFlowerDetailsSerializer(serializers.ModelSerializer):
             for variant in details.product.cut_flower_variants.all()
             if variant.is_active
         ]
-        return CutFlowerVariantSerializer(variants, many=True).data
+        return CutFlowerVariantSerializer(variants, many=True, context=self.context).data
 
 
 class ArrangementCompositionSerializer(serializers.ModelSerializer):
@@ -274,7 +291,7 @@ class ProductListSerializer(serializers.ModelSerializer):
             and plant_details is None
             and arrangement_details is None
         ):
-            return CutFlowerDetailsSerializer(cut_flower_details).data
+            return CutFlowerDetailsSerializer(cut_flower_details, context=self.context).data
         return None
 
     def get_price(self, product: Product) -> int:

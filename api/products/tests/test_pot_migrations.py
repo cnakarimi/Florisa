@@ -1,6 +1,6 @@
 import uuid
 from django.db import connection
-from django.db.migrations.executor import MigrationExecutor
+from products.tests.migration_executor import MigrationExecutor
 from django.test import TransactionTestCase
 
 

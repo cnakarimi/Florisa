@@ -59,6 +59,7 @@ class ProductModelTests(TestCase):
             product=product,
             flower_type="رز",
             variety="هلندی",
+            legacy_identity=True,
             stem_length_cm=70,
             vase_life_days=8,
         )

@@ -69,7 +69,7 @@ def public_product_queryset() -> QuerySet[Product]:
         is_active=True,
         category__is_active=True,
     ).select_related("category", "plant_details", "arrangement_details", "cut_flower_details").prefetch_related(
-        "arrangement_details__composition", "cut_flower_variants", "plant_details__care_items",
+        "arrangement_details__composition", Prefetch("cut_flower_variants", queryset=CutFlowerVariant.objects.select_related("bloom__product")), "plant_details__care_items",
         Prefetch("pot_assignments", queryset=PlantPotAssignment.objects.select_related("pot")),
     ).annotate(
         active_variant_min_price=Subquery(minimum_price, output_field=BigIntegerField()),
@@ -228,7 +228,6 @@ class ProductListView(ListAPIView):
         for parameter, lookup in (
             ("pot_material", "plant_details__pot_material__iexact"),
             ("pot_color", "plant_details__pot_color__iexact"),
-            ("flower_type", "cut_flower_details__flower_type__iexact"),
             ("variety", "cut_flower_details__variety__iexact"),
             ("dominant_color_theme", "arrangement_details__dominant_color_theme__iexact"),
             ("design_style", "arrangement_details__design_style__iexact"),
@@ -236,9 +235,12 @@ class ProductListView(ListAPIView):
             if parameter in values:
                 queryset = queryset.filter(**{lookup: values[parameter]})
 
+        if "flower_type" in values:
+            queryset = queryset.filter(Q(product_type="cut_flower", name__iexact=values["flower_type"]))
+
         if "color" in values:
             queryset = queryset.filter(
-                cut_flower_variants__color__iexact=values["color"],
+                Q(cut_flower_variants__bloom__color__iexact=values["color"]) | Q(cut_flower_variants__bloom__isnull=True, cut_flower_variants__color__iexact=values["color"]),
                 cut_flower_variants__is_active=True,
             ).distinct()
 
@@ -249,9 +251,9 @@ class ProductListView(ListAPIView):
                 | Q(short_description__icontains=search)
                 | Q(plant_details__plant_type__icontains=search)
                 | Q(plant_details__color__icontains=search)
-                | Q(cut_flower_details__flower_type__icontains=search)
+                | Q(product_type="cut_flower", name__icontains=search)
                 | Q(cut_flower_details__variety__icontains=search)
-                | Q(cut_flower_variants__color__icontains=search, cut_flower_variants__is_active=True)
+                | (Q(cut_flower_variants__bloom__color__icontains=search, cut_flower_variants__is_active=True) | Q(cut_flower_variants__bloom__isnull=True, cut_flower_variants__color__icontains=search, cut_flower_variants__is_active=True))
                 | Q(arrangement_details__dominant_color_theme__icontains=search)
                 | Q(arrangement_details__design_style__icontains=search)
                 | Q(arrangement_details__composition__label__icontains=search)
@@ -268,7 +270,7 @@ class ProductDetailView(RetrieveAPIView):
     lookup_field = "slug"
     queryset = (
         public_product_queryset()
-        .prefetch_related("images", "arrangement_details__composition", "cut_flower_variants")
+        .prefetch_related("images")
         .annotate(
             rating_average=Avg(
                 "reviews__rating",

@@ -10,6 +10,7 @@ from products.models import (
     ArrangementDetails,
     Category,
     CutFlower,
+    Bloom,
     CutFlowerDetails,
     CutFlowerVariant,
     HomeSlide,
@@ -120,7 +121,13 @@ class PlantDetailsInline(admin.StackedInline):
     )
 
 
+class CutFlowerDetailsForm(forms.ModelForm):
+    class Meta:
+        model = CutFlowerDetails
+        exclude = ("flower_type", "color", "stem_length_cm", "flower_grade")
+
 class CutFlowerDetailsInline(admin.StackedInline):
+    form = CutFlowerDetailsForm
     model = CutFlowerDetails
     formset = RequiredDetailsInlineFormSet
     extra = 1
@@ -129,11 +136,8 @@ class CutFlowerDetailsInline(admin.StackedInline):
     validate_min = True
     validate_max = True
     fields = (
-        "flower_type",
         "variety",
-        "color",
-        "stem_length_cm",
-        "flower_grade",
+
         "vase_life_days",
         "origin",
         "fragrance_level",
@@ -172,7 +176,14 @@ class ArrangementCompositionInline(admin.TabularInline):
 class CutFlowerVariantInline(admin.TabularInline):
     model = CutFlowerVariant
     extra = 1
-    fields = ("color", "price", "stock_quantity", "is_active")
+    readonly_fields = ("color", "legacy_identity")
+    fields = ("bloom", "color", "legacy_identity", "price", "stock_quantity", "is_active", "stem_length_cm", "flower_grade", "unit_size")
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "bloom":
+            object_id = request.resolver_match.kwargs.get("object_id")
+            kwargs["queryset"] = Bloom.objects.filter(product_id=object_id) if object_id else Bloom.objects.none()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
 class TypedProductAdmin(admin.ModelAdmin):
@@ -295,6 +306,9 @@ class CutFlowerAdmin(TypedProductAdmin):
     list_filter = ("category", "sale_unit", "is_active", "is_featured")
     inlines = (CutFlowerDetailsInline, CutFlowerVariantInline, ProductImageInline)
 
+    def get_fieldsets(self, request, obj=None):
+        return tuple((title, {**options, "fields": tuple(field for field in options["fields"] if field != "unit_size")}) for title, options in super().get_fieldsets(request, obj))
+
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)
         initial.setdefault("sale_unit", Product.SaleUnit.BUNCH)
@@ -361,10 +375,30 @@ class ArrangementDetailsAdmin(admin.ModelAdmin):
 
 @admin.register(CutFlowerVariant)
 class CutFlowerVariantAdmin(admin.ModelAdmin):
-    list_display = ("product", "color", "price", "stock_quantity", "is_active")
+    list_display = ("product", "display_color", "price", "stock_quantity", "is_active")
     list_filter = ("is_active",)
+    search_fields = ("product__name", "bloom__color", "bloom__product__name", "color")
+    readonly_fields = ("color", "legacy_identity")
+    fields = ("product", "bloom", "color", "legacy_identity", "price", "stock_quantity", "is_active", "stem_length_cm", "flower_grade", "unit_size")
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "bloom":
+            object_id = request.resolver_match.kwargs.get("object_id")
+            variant = CutFlowerVariant.objects.filter(pk=object_id).first() if object_id else None
+            product_id = request.POST.get("product") or (variant.product_id if variant else request.GET.get("product"))
+            kwargs["queryset"] = Bloom.objects.filter(product_id=product_id) if product_id else Bloom.objects.none()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+@admin.register(Bloom)
+class BloomAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "preview")
     search_fields = ("product__name", "color")
     autocomplete_fields = ("product",)
+    readonly_fields = ("preview",)
+
+    def preview(self, obj):
+        return format_html('<img src="{}" width="64" height="64" style="object-fit:contain" alt="{}">', obj.image.url, str(obj)) if obj.image else "—"
 
 
 @admin.register(Product)

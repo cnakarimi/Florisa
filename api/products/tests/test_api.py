@@ -277,7 +277,7 @@ class CatalogAPITests(APITestCase):
         self.assertEqual(plant_payload["product_type"], "plant")
         self.assertEqual(plant_payload["details"]["plant_type"], "پتوس")
         self.assertNotIn("flower_type", plant_payload["details"])
-        self.assertEqual(flower_payload["details"]["flower_type"], "رز")
+        self.assertEqual(flower_payload["details"]["flower_type"], flower.name)
         self.assertNotIn("plant_type", flower_payload["details"])
         self.assertEqual(plant_payload["cover_image"], "golden-pothos.webp")
         self.assertEqual(detail_response.data["cover_image"], "golden-pothos.webp")
@@ -446,7 +446,7 @@ class CatalogAPITests(APITestCase):
         response = self.client.get(
             reverse("products:product-list"),
             {
-                "flower_type": "رز",
+                "flower_type": matching.name,
                 "variety": "هلندی",
                 "color": "قرمز",
                 "min_stem_length": 60,

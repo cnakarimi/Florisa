@@ -352,6 +352,34 @@ class PlantCareItem(models.Model):
         return f"{self.get_key_display()}: {self.value}"
 
 
+class Bloom(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="blooms", limit_choices_to={"product_type": "cut_flower"}, verbose_name="گل شاخه‌ای")
+    color = models.CharField("رنگ", max_length=80)
+    image = UploadImageField("تصویر شکوفه", upload_to="blooms/%Y/%m/")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("product", "color"), name="unique_bloom_product_color")]
+
+    def clean(self):
+        super().clean()
+        if self.product_id and self.product.product_type != Product.ProductType.CUT_FLOWER:
+            raise ValidationError({"product": "والد شکوفه باید گل شاخه‌ای باشد."})
+        if self.pk and CutFlowerVariant.objects.filter(bloom_id=self.pk).exclude(product_id=self.product_id).exists():
+            raise ValidationError({"product": "شکوفه در تنوع‌های محصول دیگری استفاده شده است."})
+        self.color = self.color.strip()
+        if not self.color:
+            raise ValidationError({"color": "رنگ الزامی است."})
+        if not self.image:
+            raise ValidationError({"image": "تصویر شکوفه الزامی است."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.product} / {self.color}"
+
+
 class CutFlowerDetails(models.Model):
     class FlowerGrade(models.TextChoices):
         STANDARD = "standard", "استاندارد"
@@ -383,7 +411,8 @@ class CutFlowerDetails(models.Model):
         related_name="cut_flower_details",
         verbose_name="محصول",
     )
-    flower_type = models.CharField("نوع گل", max_length=120)
+    legacy_identity = models.BooleanField(default=False, editable=False)
+    flower_type = models.CharField("نوع گل", max_length=120, blank=True)
     variety = models.CharField("رقم", max_length=120, blank=True)
     color = models.CharField("رنگ", max_length=80, blank=True)
     stem_length_cm = models.PositiveSmallIntegerField(
@@ -427,6 +456,8 @@ class CutFlowerDetails(models.Model):
 
     def clean(self) -> None:
         super().clean()
+        if self.product_id and self.product.product_type != Product.ProductType.CUT_FLOWER:
+            raise ValidationError({"product": "مشخصات فقط برای گل شاخه‌ای مجاز است."})
         if self.product_id and self.product.product_type != Product.ProductType.CUT_FLOWER:
             raise ValidationError(
                 {"product": "مشخصات گل شاخه‌ای فقط برای محصول از نوع گل شاخه‌ای مجاز است."}
@@ -518,7 +549,12 @@ class CutFlowerVariant(models.Model):
         related_name="cut_flower_variants",
         verbose_name="محصول",
     )
-    color = models.CharField("رنگ", max_length=80)
+    bloom = models.ForeignKey(Bloom, on_delete=models.PROTECT, null=True, blank=True, verbose_name="شکوفه")
+    legacy_identity = models.BooleanField(default=False, editable=False)
+    stem_length_cm = models.PositiveSmallIntegerField("طول ساقه (سانتی‌متر)", null=True, blank=True)
+    flower_grade = models.CharField("درجه گل", max_length=20, choices=CutFlowerDetails.FlowerGrade.choices, blank=True)
+    unit_size = models.PositiveIntegerField("تعداد در هر واحد فروش", default=1, validators=[MinValueValidator(1)])
+    color = models.CharField("رنگ", max_length=80, blank=True)
     price = models.PositiveBigIntegerField(
         "قیمت هر واحد فروش (تومان)", validators=[MinValueValidator(0)]
     )
@@ -534,12 +570,16 @@ class CutFlowerVariant(models.Model):
         verbose_name = "تنوع رنگ گل شاخه‌ای"
         verbose_name_plural = "تنوع‌های رنگ گل شاخه‌ای"
         constraints = (
-            models.UniqueConstraint(fields=("product", "color"), name="unique_cut_flower_color"),
+            models.UniqueConstraint(fields=("product", "bloom"), name="unique_cut_flower_bloom"),
             models.CheckConstraint(condition=Q(price__gte=0), name="cut_flower_variant_price_nonnegative"),
             models.CheckConstraint(
                 condition=Q(stock_quantity__gte=0), name="cut_flower_variant_stock_nonnegative"
             ),
         )
+
+    @property
+    def display_color(self):
+        return self.bloom.color if self.bloom_id else self.color
 
     @property
     def is_in_stock(self) -> bool:
@@ -550,13 +590,25 @@ class CutFlowerVariant(models.Model):
         errors = {}
         if self.product_id and self.product.product_type != Product.ProductType.CUT_FLOWER:
             errors["product"] = "تنوع رنگ فقط برای محصول گل شاخه‌ای مجاز است."
-        if not self.color.strip():
+        if not self.bloom_id and not self.legacy_identity:
+            errors["bloom"] = "شکوفه را انتخاب کنید."
+        if self.bloom_id:
+            if self.bloom.product_id != self.product_id:
+                errors["bloom"] = "شکوفه باید متعلق به همین محصول باشد."
+        if not self.bloom_id and not self.color.strip():
             errors["color"] = "عنوان رنگ الزامی است."
         if errors:
             raise ValidationError(errors)
 
+    def save(self, *args, **kwargs):
+        if self.product_id and self.product.product_type != Product.ProductType.CUT_FLOWER:
+            raise ValidationError({"product": "تنوع فقط برای گل شاخه‌ای مجاز است."})
+        if self.bloom_id and self.bloom.product_id != self.product_id:
+            raise ValidationError({"bloom": "شکوفه باید متعلق به همین محصول باشد."})
+        return super().save(*args, **kwargs)
+
     def __str__(self) -> str:
-        return f"{self.product.name} - {self.color}"
+        return f"{self.product.name} - {self.display_color}"
 
 
 class Plant(Product):

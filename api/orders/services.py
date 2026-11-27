@@ -37,7 +37,7 @@ def validate_products(items: list[dict], *, lock: bool) -> list[ValidatedLine]:
     )
     variant_queryset = CutFlowerVariant.objects.select_related("bloom").filter(pk__in=requested_variant_ids).order_by("pk")
     if lock:
-        variant_queryset = variant_queryset.select_for_update()
+        variant_queryset = variant_queryset.select_for_update(of=("self",))
     variants = {variant.pk: variant for variant in variant_queryset}
     assignments_query = PlantPotAssignment.objects.filter(
         pk__in={item["pot_option_id"] for item in items if item.get("pot_option_id") is not None}
@@ -65,7 +65,7 @@ def validate_products(items: list[dict], *, lock: bool) -> list[ValidatedLine]:
         product_id__in=legacy_product_ids, is_active=True
     ).order_by("product_id", "pk")
     if lock:
-        legacy_queryset = legacy_queryset.select_for_update()
+        legacy_queryset = legacy_queryset.select_for_update(of=("self",))
     legacy_variants: dict[int, list[CutFlowerVariant]] = {}
     for variant in legacy_queryset:
         legacy_variants.setdefault(variant.product_id, []).append(variant)

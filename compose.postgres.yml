@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: florisa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: florisa_dev
+      POSTGRES_USER: florisa
+      POSTGRES_PASSWORD: "${FLORISA_POSTGRES_PASSWORD:?Set FLORISA_POSTGRES_PASSWORD in an external environment file}"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - florisa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  florisa_pgdata:
+    name: florisa_pgdata

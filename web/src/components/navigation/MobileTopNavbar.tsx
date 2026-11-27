@@ -6,6 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import Image from "next/image";
 
+import styles from "./MobileTopNavbar.module.css";
+
 interface MobileTopNavbarProps {
   searchQuery: string;
   onSearch: (query: string) => void;
@@ -22,7 +24,8 @@ export function MobileTopNavbar({
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 24);
+      // Separate enter/exit thresholds avoid flicker around the scroll boundary.
+      setIsScrolled((wasScrolled) => window.scrollY > (wasScrolled ? 12 : 24));
     };
 
     handleScroll();
@@ -53,7 +56,8 @@ export function MobileTopNavbar({
       "
     >
       <div
-        className="
+        data-scrolled={isScrolled}
+        className={`${styles.surface}
           relative
           mx-auto
           flex
@@ -62,49 +66,11 @@ export function MobileTopNavbar({
           max-w-screen-lg
           items-center
           gap-3
-          overflow-hidden
           px-3
           sm:h-16
           sm:px-4
-        "
+        `}
       >
-        <div
-          className="
-            absolute
-            inset-0
-            -z-20
-            bg-[#11130F]
-          "
-        />
-
-        <div
-          className={`
-            absolute
-            inset-0
-            -z-10
-            transition-[opacity,backdrop-filter,box-shadow]
-            duration-300
-            ease-out
-            ${
-              isScrolled
-                ? `
-                  opacity-100
-                  border
-                  border-white/[0.08]
-                  bg-[#161616]/75
-                  shadow-navbar
-                  backdrop-blur-2xl
-                `
-                : `
-                  opacity-0
-                  border-transparent
-                  shadow-none
-                  backdrop-blur-none
-                `
-            }
-          `}
-        />
-
         <button
           type="button"
           onClick={onLogoClick}

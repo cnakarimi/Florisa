@@ -1,10 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
-import { AuthProvider } from "@/features/auth/hooks/AuthProvider";
-import { CartProvider } from "@/features/cart/hooks/CartProvider";
-import { FavoritesProvider } from "@/features/favorites/hooks/FavoritesProvider";
-import { Footer } from "@/components/layout/Footer";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({
@@ -32,18 +28,7 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="fa" dir="rtl">
-      <body className={vazirmatn.variable}>
-        <CartProvider>
-          <FavoritesProvider>
-            <AuthProvider>
-              <div className="flex min-h-dvh min-w-0 flex-col">
-                <div className="min-w-0 flex-1">{children}</div>
-                <Footer />
-              </div>
-            </AuthProvider>
-          </FavoritesProvider>
-        </CartProvider>
-      </body>
+      <body className={vazirmatn.variable}>{children}</body>
     </html>
   );
 }
